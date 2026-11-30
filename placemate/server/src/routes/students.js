@@ -1,0 +1,8 @@
+import {Router} from 'express';import User from '../models/User.js';import Application from '../models/Application.js';import {protect,adminOnly} from '../middleware/auth.js';
+const router=Router();
+router.put('/profile',protect,async(req,res,next)=>{try{const{branch,cgpa,backlogs}=req.body;const u=await User.findByIdAndUpdate(req.user._id,{branch,cgpa,backlogs},{new:true,runValidators:true}).select('-password');res.json(u);}catch(e){next(e);}});
+router.get('/applications',protect,async(req,res,next)=>{try{res.json(await Application.find({student:req.user._id}).populate('drive').sort({createdAt:-1}));}catch(e){next(e);}});
+router.get('/stats',protect,adminOnly,async(req,res,next)=>{try{const[students,applications,selected]=await Promise.all([User.countDocuments({role:'student'}),Application.countDocuments(),Application.countDocuments({status:'Selected'})]);res.json({students,applications,selected});}catch(e){next(e);}});
+router.get('/applications/all',protect,adminOnly,async(req,res,next)=>{try{res.json(await Application.find().populate('student','name email branch cgpa').populate('drive').sort({createdAt:-1}));}catch(e){next(e);}});
+router.patch('/applications/:id',protect,adminOnly,async(req,res,next)=>{try{const allowed=['Applied','Shortlisted','Interview','Selected','Rejected'];if(!allowed.includes(req.body.status))return res.status(400).json({message:'Invalid status'});const a=await Application.findByIdAndUpdate(req.params.id,{status:req.body.status},{new:true}).populate('student','name email').populate('drive');if(!a)return res.status(404).json({message:'Application not found'});res.json(a);}catch(e){next(e);}});
+export default router;

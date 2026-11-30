@@ -1,0 +1,3 @@
+import React,{createContext,useContext,useState}from'react';
+const C=createContext(null);export const useAuth=()=>useContext(C);
+export function AuthProvider({children}){const [user,setUser]=useState(()=>JSON.parse(localStorage.getItem('pm_user')||'null'));const [token,setToken]=useState(()=>localStorage.getItem('pm_token')||'');function save(data){setUser(data.user);setToken(data.token);localStorage.setItem('pm_user',JSON.stringify(data.user));localStorage.setItem('pm_token',data.token)}function logout(){setUser(null);setToken('');localStorage.removeItem('pm_user');localStorage.removeItem('pm_token')}return <C.Provider value={{user,token,save,logout}}>{children}</C.Provider>}
